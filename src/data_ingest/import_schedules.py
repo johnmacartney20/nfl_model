@@ -7,7 +7,15 @@ from src.utils.helpers import ensure_dirs
 def import_schedules(seasons):
     ensure_dirs([RAW_DIR])
     print(f"Loading schedules for seasons: {seasons}")
-    sched = nfl.import_schedules(seasons)
+    frames = []
+    for season in sorted(set(int(s) for s in seasons)):
+        try:
+            frames.append(nfl.import_schedules([season]))
+        except Exception as exc:
+            print(f"Skipping unavailable schedule for season {season}: {exc}")
+    if not frames:
+        raise ValueError("No schedules are available for the requested seasons.")
+    sched = pd.concat(frames, ignore_index=True)
     # Keep regular season + all postseason rounds; drop preseason.
     # nfl_data_py uses game_type values like: REG, WC, DIV, CON, SB, PRE
     sched = sched[sched["game_type"].isin(["REG", "WC", "DIV", "CON", "SB"])].copy()
